@@ -24,3 +24,17 @@ create table if not exists help (
     foreign key (manager_id) references users(id),
     check (status in ('접수', '처리 중', '완료'))
 );
+
+create table if not exists teams(
+    id int auto_increment primary key,
+    name varchar(100) not null unique
+);
+
+insert into teams(name)
+select 'PI/IT' where not exists(select 1 from teams where name = 'PI/IT');
+
+insert into teams (name)
+select '인사총무팀' where not exists (select 1 from teams where name = '인사총무팀');
+
+insert into teams (name)
+select '경영지원팀' where not exists (select 1 from teams where name = '경영지원팀');
