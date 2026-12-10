@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="ko">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>STARmed 헬프데스크 · 사용자 창구</title>
+    <style>
+        :root { color-scheme: light; --ink: #171930; --muted: #566079; --accent: #454b74; --line: #e5e4ee; --lavender: #e9e2fa; }
+        * { box-sizing: border-box; }
+        body { margin: 0; background: #f4f2fa; color: var(--ink); font: 15px/1.55 system-ui, "Malgun Gothic", sans-serif; }
+        header { background: white; border-bottom: 1px solid var(--line); }
+        .wrap { max-width: 1220px; margin: auto; padding-inline: clamp(16px, 4vw, 48px); }
+        .header-inner { min-height: 72px; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+        .brand { font-size: clamp(18px, 3vw, 25px); font-weight: 800; }
+        .identity, .hint { color: var(--muted); }
+        .identity { font-size: 13px; text-align: right; }
+        main { padding-block: 30px 44px; }
+        h1, h2 { margin: 0; line-height: 1.2; }
+        h1 { font-size: clamp(25px, 4vw, 32px); }
+        h2 { font-size: 24px; }
+        .toolbar { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+        .card, dialog { background: white; border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 8px 22px #454b7415; }
+        .table-scroll { overflow-x: auto; }
+        table { border-collapse: collapse; text-align: left; width: 100%; min-width: 580px; }
+        th, td { padding: 13px 16px; vertical-align: top; }
+        th { color: var(--muted); font-size: 13px; background: #f8f7fb; }
+        tbody tr + tr { border-top: 1px solid var(--line); }
+        .request { overflow-wrap: anywhere; }
+        .badge { display: inline-block; padding: 3px 9px; border-radius: 999px; background: #ede7fb; color: #473879; font-weight: 700; white-space: nowrap; }
+        .badge.complete { background: #def3e9; color: #255e45; }
+        button { border-radius: 9px; padding: 9px 16px; border: 1px solid var(--line); background: white; color: var(--accent); font: inherit; font-weight: 700; cursor: pointer; }
+        .primary { background: var(--accent); color: white; border-color: var(--accent); }
+        .close { padding: 4px 11px; font-size: 21px; line-height: 1.4; }
+        :focus-visible { outline: 3px solid #7459c0; outline-offset: 3px; }
+        dialog { width: min(760px, calc(100% - 24px)); max-height: calc(100dvh - 24px); padding: 0; color: var(--ink); }
+        dialog::backdrop { background: #17193066; }
+        .dialog-header, .dialog-footer { display: flex; align-items: center; gap: 10px; padding: 16px 22px; }
+        .dialog-header { justify-content: space-between; border-bottom: 1px solid var(--line); }
+        .dialog-footer { justify-content: flex-end; border-top: 1px solid var(--line); }
+        .fields { padding: 18px 22px; display: grid; gap: 17px; }
+        .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+        label { display: block; margin-bottom: 6px; font-weight: 700; }
+        input, select, textarea { width: 100%; border: 1px solid #c7c8db; border-radius: 9px; padding: 9px 11px; font: inherit; color: inherit; background: white; }
+        input[readonly] { background: #f8f7fb; }
+        textarea { min-height: 120px; resize: vertical; }
+        .hint { margin: 5px 0 0; font-size: 13px; }
+        #message { color: var(--accent); margin: 0 0 12px; }
+        #message:empty { display: none; }
+        @media (max-width: 520px) { .field-row { grid-template-columns: 1fr; } .dialog-header, .dialog-footer, .fields { padding-inline: 15px; } }
+    </style>
+</head>
+<body>
+<header>
+    <div class="wrap header-inner">
+        <div class="brand">STARmed 헬프데스크</div>
+        <span class="identity">사용자 창구 · 예시 데이터</span>
+    </div>
+</header>
+<main class="wrap">
+    <div class="toolbar">
+        <h1>내 요청</h1>
+        <button id="new-request" class="primary" type="button">＋ 새 항목 추가</button>
+    </div>
+    <p id="message" role="status"></p>
+    <div class="card table-scroll">
+        <table aria-label="내 요청 목록">
+            <thead><tr>
+                <th scope="col">번호</th><th scope="col">요청 내용</th>
+                <th scope="col">담당 부서</th><th scope="col">상태</th><th scope="col">접수일</th>
+            </tr></thead>
+            <tbody id="requests"></tbody>
+        </table>
+    </div>
+</main>
+<dialog id="request-dialog" aria-labelledby="form-title">
+    <div class="dialog-header">
+        <h2 id="form-title">새 요청 등록</h2>
+        <button id="close-dialog" class="close" type="button" aria-label="등록 창 닫기">×</button>
+    </div>
+    <form id="request-form">
+        <div class="fields">
+            <div class="field-row">
+                <div>
+                    <label for="team">담당 부서 <span aria-hidden="true">*</span></label>
+                    <select id="team" name="teamId" required autofocus>
+                    <option value="">담당 부서를 선택하세요</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="department">내 부서</label>
+                    <input id="department" name="requesterDept"
+                           placeholder="예: 품질팀" maxlength="100" required>
+                </div>
+            </div>
+            <div>
+                <label for="request-text">요청 세부 사항 <span aria-hidden="true">*</span></label>
+                <textarea id="request-text" name="request" required maxlength="2000" placeholder="어떤 문제인지, 어디에서 발생했는지 적어 주세요."></textarea>
+            </div>
+            <div>
+                <label for="files">관련 파일</label>
+                <input id="files" name="files" type="file" multiple aria-describedby="files-hint">
+                <p id="files-hint" class="hint">이 시안에서는 선택한 파일 이름만 확인할 수 있습니다.</p>
+            </div>
+        </div>
+        <div class="dialog-footer">
+            <button id="cancel-dialog" type="button">취소</button>
+            <button class="primary" type="submit">저장</button>
+        </div>
+    </form>
+</dialog>
+<script>
+    const byId = (id) => document.getElementById(id);
+    const dialog = byId('request-dialog');
+    const form = byId('request-form');
+    const team = byId('team');
+    const requestText = byId('request-text');
+    const addButton = byId('new-request');
+    const dateFormat = new Intl.DateTimeFormat('ko-KR', { dateStyle: 'medium' });
+    let requests = [];
+    let nextId = 105;
+
+    function renderRequests() {
+        const list = byId('requests');
+        list.replaceChildren();
+        for (const request of requests) {
+            const row = list.insertRow();
+            row.insertCell().textContent = request.id;
+            const content = row.insertCell();
+            content.className = 'request';
+            content.textContent = request.text;
+            if (request.filenames.length) {
+                const filenames = document.createElement('div');
+                filenames.className = 'hint';
+                filenames.textContent = '관련 파일 · ' + request.filenames.join(', ');
+                content.append(filenames);
+            }
+            row.insertCell().textContent = request.team;
+            const badge = document.createElement('span');
+            badge.className = request.status === '완료' ? 'badge complete' : 'badge';
+            badge.textContent = request.status;
+            row.insertCell().append(badge);
+            row.insertCell().textContent = request.date;
+        }
+    }
+
+    async function loadRequests() {
+        try {
+            const response = await fetch('/api/tickets/mine');
+
+            if (!response.ok) {
+                throw new Error(`목록 조회 실패 (${response.status})`);
+            }
+
+            const tickets = await response.json();
+
+            requests = tickets.map((ticket) => ({
+                id: ticket.id,
+                text: ticket.request,
+                team: ticket.teamName ?? '미지정',
+                status: ticket.status,
+                date: dateFormat.format(new Date(ticket.createTime)),
+                filenames: []
+            }));
+
+            renderRequests();
+        } catch (error) {
+            console.error(error);
+            byId('message').textContent = '요청 목록을 불러오지 못했습니다.';
+        }
+    }
+
+    addButton.addEventListener('click', async () => {
+        form.reset();
+        requestText.setCustomValidity('');
+        team.replaceChildren(new Option('담당 부서를 불러오는 중입니다.', ''));
+        dialog.showModal();
+
+        try {
+            const response = await fetch('/api/teams');
+
+            if (!response.ok) {
+                throw new Error(`팀 목록 조회 실패 (${response.status})`);
+            }
+
+            const teams = await response.json();
+            const placeholder = teams.length
+                ? '담당 부서를 선택하세요'
+                : '선택 가능한 부서가 없습니다.';
+
+            team.replaceChildren(new Option(placeholder, ''));
+
+            for (const item of teams) {
+                team.add(new Option(item.name, item.id));
+            }
+        } catch (error) {
+            team.replaceChildren(new Option('조회 실패 · 등록 창을 다시 열어 주세요', ''));
+            console.error(error);
+        }
+    });
+    byId('close-dialog').addEventListener('click', () => dialog.close());
+    byId('cancel-dialog').addEventListener('click', () => dialog.close());
+    dialog.addEventListener('close', () => addButton.focus());
+    requestText.addEventListener('input', () => requestText.setCustomValidity(''));
+
+    form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+
+    const teamId = Number(team.value);
+    const request = requestText.value.trim();
+        const userDept = byId('department').value.trim();
+
+    if (!teamId || !request) {
+        byId('message').textContent = '담당 부서와 요청 내용을 입력해 주세요.';
+        return;
+    }
+
+    const saveButton = form.querySelector('button[type="submit"]');
+    saveButton.disabled = true;
+
+    try {
+        const response = await fetch('/api/tickets', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ teamId, request, userDept })
+        });
+
+        if (!response.ok) {
+            throw new Error(`접수 실패 (${response.status})`);
+        }
+
+        dialog.close();
+        byId('message').textContent = '요청을 접수했습니다.';
+    } catch (error) {
+        console.error(error);
+        alert('요청을 저장하지 못했습니다. 다시 시도해 주세요.');
+    } finally {
+        saveButton.disabled = false;
+    }
+});
+
+    renderRequests();
+</script>
+</body>
+</html>

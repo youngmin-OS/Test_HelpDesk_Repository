@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="ko">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>STARmed 헬프데스크 · 관리자</title>
+    <style>
+        :root { color-scheme: light; --ink: #171930; --muted: #566079; --accent: #454b74; --line: #e5e4ee; --lavender: #e9e2fa; }
+        * { box-sizing: border-box; }
+        [hidden] { display: none !important; }
+        body { margin: 0; background: #f4f2fa; color: var(--ink); font: 15px/1.55 system-ui, "Malgun Gothic", sans-serif; }
+        header { background: white; border-bottom: 1px solid var(--line); }
+        .header-inner, main { max-width: 1320px; margin: auto; padding-inline: clamp(16px, 4vw, 50px); }
+        .header-inner { min-height: 74px; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+        .brand { font-size: clamp(19px, 3vw, 25px); font-weight: 800; }
+        .preview { color: var(--muted); font-size: 13px; white-space: nowrap; }
+        main { padding-block: 26px 44px; }
+        nav { display: flex; flex-wrap: wrap; gap: 9px; }
+        nav a { display: flex; gap: 9px; align-items: center; border-radius: 100px; background: white; padding: 8px 16px; color: var(--accent); text-decoration: none; font-weight: 700; }
+        nav a[aria-current="page"] { background: var(--lavender); color: #312959; }
+        .count { border-radius: 100px; background: #ffffffb8; min-width: 25px; padding: 1px 6px; text-align: center; font-size: 12px; }
+        h1 { margin: 20px 0 15px; font-size: clamp(24px, 4vw, 32px); }
+        h2, h3 { margin: 0; } h2 { font-size: 19px; } h3 { font-size: 20px; }
+        .layout { display: grid; grid-template-columns: minmax(0, 1.18fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+        .card { min-width: 0; background: white; border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 6px 18px #454b740c; padding: 20px; }
+        .card-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 9px; margin-bottom: 15px; }
+        input, textarea { border: 1px solid #c7c8db; border-radius: 9px; padding: 9px 11px; font: inherit; color: inherit; background: #fff; }
+        input { width: min(100%, 205px); }
+        textarea { width: 100%; min-height: 96px; resize: vertical; }
+        .table-scroll { overflow-x: auto; }
+        table { width: 100%; min-width: 410px; border-collapse: collapse; text-align: left; }
+        th, td { padding: 10px 8px; vertical-align: top; }
+        th { color: var(--muted); font-size: 13px; background: #f5f3fa; }
+        td { border-bottom: 1px solid var(--line); }
+        tr.selected td { background: var(--lavender); }
+        .row-button { text-align: left; background: transparent; border: 0; padding: 0; color: var(--ink); font: inherit; font-weight: 700; cursor: pointer; overflow-wrap: anywhere; }
+        .row-button:hover { text-decoration: underline; }
+        .meta { display: grid; grid-template-columns: max-content 1fr; gap: 5px 16px; }
+        dt, .muted { color: var(--muted); }
+        dd { margin: 0; }
+        .section { border-top: 1px solid var(--line); padding-top: 14px; margin-top: 14px; }
+        .body-text { white-space: pre-wrap; overflow-wrap: anywhere; margin: 6px 0 0; }
+        .badge { display: inline-flex; border-radius: 100px; padding: 4px 10px; font-size: 13px; font-weight: 700; }
+        .requested { background: #ede7fb; color: #473879; }
+        .progress { background: #ffead7; color: #86480d; }
+        .completed { background: #def3e9; color: #255e45; }
+        .action { display: flex; justify-content: flex-end; margin-top: 14px; }
+        .primary { color: white; background: var(--accent); border: 0; border-radius: 9px; padding: 9px 15px; font: inherit; font-weight: 700; cursor: pointer; }
+        label { display: block; margin-bottom: 6px; font-weight: 700; }
+        :focus-visible { outline: 3px solid #7459c0; outline-offset: 3px; }
+        .message { color: var(--accent); margin: 0 0 12px; }
+        .message:empty { display: none; }
+        @media (max-width: 780px) { .layout { grid-template-columns: 1fr; } .card { padding: 15px; } }
+    </style>
+</head>
+<body>
+<header><div class="header-inner"><div class="brand">STARmed 헬프데스크</div><span class="preview">관리자 · 예시 데이터</span></div></header>
+<main>
+    <nav id="navigation" aria-label="요청 상태">
+        <a href="#requested" data-status="requested">접수 <span class="count"></span></a>
+        <a href="#progress" data-status="progress">진행 중 <span class="count"></span></a>
+        <a href="#completed" data-status="completed">완료 <span class="count"></span></a>
+    </nav>
+    <h1 id="page-title"></h1>
+    <p id="message" class="message" role="status"></p>
+    <div class="layout">
+        <section class="card" aria-labelledby="list-title">
+            <div class="card-header">
+                <h2 id="list-title">요청 목록</h2>
+                <input id="search" type="search" placeholder="요청 검색" aria-label="요청 내용, 요청자 또는 부서 검색">
+            </div>
+            <div class="table-scroll">
+                <table>
+                    <thead><tr><th scope="col">번호</th><th scope="col">요청 내용</th><th scope="col">요청자 / 부서</th><th scope="col">접수일</th></tr></thead>
+                    <tbody id="tickets"></tbody>
+                </table>
+            </div>
+        </section>
+        <section class="card" aria-labelledby="detail-title">
+            <div class="card-header">
+                <h2 id="detail-title">요청 상세</h2>
+                <span id="status-badge" class="badge" hidden></span>
+            </div>
+            <p id="empty-detail" class="muted">선택할 요청이 없습니다.</p>
+            <div id="detail" hidden>
+                <h3 id="ticket-title"></h3>
+                <dl class="meta">
+                    <dt>요청자</dt><dd id="requester"></dd>
+                    <dt>부서</dt><dd id="department"></dd>
+                    <dt>담당자</dt><dd id="manager"></dd>
+                </dl>
+                <div class="section">
+                    <strong>요청 내용</strong>
+                    <p id="request" class="body-text"></p>
+                </div>
+                <form id="complete-form" class="section" hidden>
+                    <label for="note">처리 내용</label>
+                    <textarea id="note" required maxlength="1000" placeholder="해결 방법과 확인 결과를 적어 주세요."></textarea>
+                    <div class="action"><button class="primary" type="submit">완료 처리</button></div>
+                </form>
+                <div id="start-action" class="action" hidden>
+                    <button id="start" class="primary" type="button">접수 받기</button>
+                </div>
+                <div id="completed-detail" class="section" hidden>
+                    <strong>처리 결과</strong>
+                    <p id="complete-note" class="body-text"></p>
+                    <p id="complete-time" class="muted"></p>
+                </div>
+            </div>
+        </section>
+    </div>
+</main>
+<script>
+    const states = {
+        requested: { label: '접수', title: '접수 대기 요청' },
+        progress: { label: '진행 중', title: '진행 중인 요청' },
+        completed: { label: '완료', title: '완료된 요청' }
+    };
+    const tickets = [
+        { id: 105, request: '공용 PC 인터넷 연결 오류\n회의실 공용 PC에서 인터넷에 연결되지 않습니다.', requester: '테스트 직원 A', dept: '생산팀', createTime: '12.10', status: 'requested' },
+        { id: 104, request: '프린터 연결 오류\n사무실 프린터가 연결되지 않아 인쇄할 수 없습니다.', requester: '테스트 직원 B', dept: '품질팀', createTime: '12.10', status: 'progress', manager: 'PI&IT 관리자' },
+        { id: 102, request: 'ERP 계정 권한 요청\n재고 조회 메뉴에 접근할 수 있도록 권한을 요청합니다.', requester: '테스트 직원 C', dept: '생산팀', createTime: '12.09', status: 'progress', manager: 'PI&IT 관리자' },
+        { id: 101, request: '회의실 모니터 점검\n회의실 모니터 화면이 나오지 않습니다.', requester: '테스트 직원 D', dept: '경영지원팀', createTime: '12.09', status: 'completed', manager: 'PI&IT 관리자', note: '케이블을 교체하고 화면 출력을 확인했습니다.', completeTime: '12.10 09:30' }
+    ];
+    const byId = (id) => document.getElementById(id);
+    const search = byId('search');
+    const note = byId('note');
+    let selectedId;
+    let activeStatus;
+
+    function summary(ticket) {
+        const firstLine = ticket.request.split('\n')[0];
+        return firstLine.length > 42 ? firstLine.slice(0, 42) + '…' : firstLine;
+    }
+
+    function renderDetail(ticket) {
+        byId('detail').hidden = !ticket;
+        byId('empty-detail').hidden = Boolean(ticket);
+        const badge = byId('status-badge');
+        badge.hidden = !ticket;
+        if (!ticket) return;
+
+        badge.className = 'badge ' + ticket.status;
+        badge.textContent = states[ticket.status].label;
+        byId('ticket-title').textContent = '#' + ticket.id + ' ' + summary(ticket);
+        byId('requester').textContent = ticket.requester;
+        byId('department').textContent = ticket.dept;
+        byId('manager').textContent = ticket.manager || '배정 전';
+        byId('request').textContent = ticket.request;
+        byId('start-action').hidden = ticket.status !== 'requested';
+        byId('complete-form').hidden = ticket.status !== 'progress';
+        byId('completed-detail').hidden = ticket.status !== 'completed';
+        byId('complete-note').textContent = ticket.note || '';
+        byId('complete-time').textContent = ticket.completeTime ? '완료일 ' + ticket.completeTime : '';
+    }
+
+    function render() {
+        const hash = location.hash.slice(1);
+        activeStatus = Object.hasOwn(states, hash) ? hash : 'requested';
+        byId('page-title').textContent = states[activeStatus].title;
+        for (const link of byId('navigation').querySelectorAll('a')) {
+            const status = link.dataset.status;
+            if (status === activeStatus) link.setAttribute('aria-current', 'page');
+            else link.removeAttribute('aria-current');
+            link.querySelector('.count').textContent = tickets.filter((ticket) => ticket.status === status).length;
+        }
+
+        const searchText = search.value.trim().toLowerCase();
+        const visibleTickets = tickets.filter((ticket) =>
+            ticket.status === activeStatus &&
+            [ticket.id, ticket.request, ticket.requester, ticket.dept].join(' ').toLowerCase().includes(searchText)
+        );
+        const selected = visibleTickets.find((ticket) => ticket.id === selectedId) || visibleTickets[0];
+        if (selectedId !== selected?.id) note.value = '';
+        selectedId = selected?.id;
+
+        const table = byId('tickets');
+        table.replaceChildren();
+        for (const ticket of visibleTickets) {
+            const row = table.insertRow();
+            const isSelected = ticket.id === selectedId;
+            row.classList.toggle('selected', isSelected);
+            row.insertCell().textContent = ticket.id;
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'row-button';
+            button.textContent = summary(ticket);
+            button.setAttribute('aria-pressed', String(isSelected));
+            button.addEventListener('click', () => {
+                if (selectedId !== ticket.id) note.value = '';
+                selectedId = ticket.id;
+                render();
+                table.querySelector('[aria-pressed="true"]')?.focus();
+            });
+            row.insertCell().append(button);
+            row.insertCell().textContent = ticket.requester + ' · ' + ticket.dept;
+            row.insertCell().textContent = ticket.createTime;
+        }
+        if (!visibleTickets.length) {
+            const cell = table.insertRow().insertCell();
+            cell.colSpan = 4;
+            cell.textContent = searchText ? '검색 결과가 없습니다.' : '이 상태의 요청이 없습니다.';
+        }
+        renderDetail(selected);
+    }
+
+    function moveTicket(ticket, status, message) {
+        ticket.status = status;
+        selectedId = ticket.id;
+        search.value = '';
+        note.value = '';
+        byId('message').textContent = message;
+        location.hash = status;
+        render();
+    }
+
+    byId('start').addEventListener('click', () => {
+        const ticket = tickets.find((item) => item.id === selectedId && item.status === 'requested');
+        if (!ticket) return;
+        ticket.manager = 'PI&IT 관리자';
+        moveTicket(ticket, 'progress', '#' + ticket.id + ' 요청을 접수했습니다.');
+    });
+    byId('complete-form').addEventListener('submit', (event) => {
+        event.preventDefault();
+        const ticket = tickets.find((item) => item.id === selectedId && item.status === 'progress');
+        if (!ticket || !note.value.trim()) {
+            note.setCustomValidity('처리 내용을 입력해 주세요.');
+            note.reportValidity();
+            return;
+        }
+        ticket.note = note.value.trim();
+        ticket.completeTime = new Date().toLocaleString('ko-KR');
+        moveTicket(ticket, 'completed', '#' + ticket.id + ' 요청을 완료했습니다.');
+    });
+    note.addEventListener('input', () => note.setCustomValidity(''));
+    search.addEventListener('input', render);
+    window.addEventListener('hashchange', render);
+    render();
+</script>
+</body>
+</html>
