@@ -54,7 +54,7 @@
     </style>
 </head>
 <body>
-<header><div class="header-inner"><div class="brand">STARmed 헬프데스크</div><span class="preview">관리자 · 예시 데이터</span></div></header>
+<header><div class="header-inner"><div class="brand">STARmed 헬프데스크</div><span class="preview">업무함</span></div></header>
 <main>
     <nav id="navigation" aria-label="요청 상태">
         <a href="#requested" data-status="requested">접수 <span class="count"></span></a>
@@ -116,12 +116,14 @@
         progress: { label: '진행 중', title: '진행 중인 요청' },
         completed: { label: '완료', title: '완료된 요청' }
     };
-    const tickets = [
-        { id: 105, request: '공용 PC 인터넷 연결 오류\n회의실 공용 PC에서 인터넷에 연결되지 않습니다.', requester: '테스트 직원 A', dept: '생산팀', createTime: '12.10', status: 'requested' },
-        { id: 104, request: '프린터 연결 오류\n사무실 프린터가 연결되지 않아 인쇄할 수 없습니다.', requester: '테스트 직원 B', dept: '품질팀', createTime: '12.10', status: 'progress', manager: 'PI&IT 관리자' },
-        { id: 102, request: 'ERP 계정 권한 요청\n재고 조회 메뉴에 접근할 수 있도록 권한을 요청합니다.', requester: '테스트 직원 C', dept: '생산팀', createTime: '12.09', status: 'progress', manager: 'PI&IT 관리자' },
-        { id: 101, request: '회의실 모니터 점검\n회의실 모니터 화면이 나오지 않습니다.', requester: '테스트 직원 D', dept: '경영지원팀', createTime: '12.09', status: 'completed', manager: 'PI&IT 관리자', note: '케이블을 교체하고 화면 출력을 확인했습니다.', completeTime: '12.10 09:30' }
-    ];
+
+    const statusKeys = new Map([
+        ['접수', 'requested'],
+        ['진행 중', 'progress'],
+        ['완료', 'completed']
+    ]);
+    let tickets = [];
+
     const byId = (id) => document.getElementById(id);
     const search = byId('search');
     const note = byId('note');
@@ -147,8 +149,8 @@
         byId('department').textContent = ticket.dept;
         byId('manager').textContent = ticket.manager || '배정 전';
         byId('request').textContent = ticket.request;
-        byId('start-action').hidden = ticket.status !== 'requested';
-        byId('complete-form').hidden = ticket.status !== 'progress';
+        byId('start-action').hidden = true;
+        byId('complete-form').hidden = true;
         byId('completed-detail').hidden = ticket.status !== 'completed';
         byId('complete-note').textContent = ticket.note || '';
         byId('complete-time').textContent = ticket.completeTime ? '완료일 ' + ticket.completeTime : '';
@@ -235,7 +237,35 @@
     note.addEventListener('input', () => note.setCustomValidity(''));
     search.addEventListener('input', render);
     window.addEventListener('hashchange', render);
-    render();
+
+    async function loadTickets() {
+        const message = byId('message');
+        message.textContent = '요청 목록을 불러오는 중입니다.';
+
+        try {
+            const response = await fetch('/admin/tickets');
+
+            if (!response.ok) {
+                throw new Error(`HTTP ${response.status}`);
+            }
+
+            const rows = await response.json();
+            tickets = rows.map((row) => ({
+                ...row,
+                dept: row.dept ?? '미입력',
+                status: statusKeys.get(row.status)
+            }));
+
+            message.textContent = '';
+        } catch (error) {
+            console.error(error);
+            message.textContent = '요청 목록을 불러오지 못했습니다.';
+        }
+
+        render();
+    }
+
+    loadTickets();
 </script>
 </body>
 </html>
